@@ -1,139 +1,891 @@
 <!DOCTYPE html>
-<html lang="en"> 
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>تقرير الدرجات الشهري</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير الدرجات الشهري | حلقات النور النموذجية</title>
+
+    <!-- الخطوط: Tajawal للواجهة، Amiri للعناوين وأسماء السور ونص الآيات (يدعم كل علامات الرسم العثماني) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
     <style>
-        body { 
-            font-family: 'Tajawal', sans-serif; 
-            direction: rtl; 
-            text-align: right;
+        /* =====================================================
+           1) لوحة الألوان — مأخوذة من الشعار نفسه
+           ===================================================== */
+        :root {
+            --plum:       #7A4569;   /* البنفسجي الغامق في الشعار */
+            --plum-dark:  #5B3150;
+            --plum-ink:   #4A2843;
+            --rose:       #D6A6BC;   /* الوردي في شريط الاسم */
+            --rose-soft:  #F4E7EE;
+            --rose-mist:  #FBF5F8;
+            --lilac:      #B793C4;   /* لون الزهور */
+            --gold:       #B08A52;   /* لمسة ذهبية للفخامة في الطباعة */
+            --line:       #EAD9E3;
+            --text:       #3B2A36;
+            --muted:      #8C7787;
+            --danger:     #C2546B;
         }
-        
-         .score-input, .total, .student-name {
-            font-family: 'Arial', sans-serif !important;
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Tajawal', system-ui, sans-serif;
+            color: var(--text);
+            direction: rtl;
+            text-align: right;
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 8% 0%, #F3E3EC 0, transparent 38%),
+                radial-gradient(circle at 92% 100%, #ECE1F2 0, transparent 42%),
+                #FAF6F9;
+        }
+
+        button, input, select, textarea { font: inherit; color: inherit; }
+
+        /* الأرقام في خانات الدرجات والمجموع: أرقام عربية بخط Tajawal، والعدد يُكتب من اليسار لليمين */
+        .score-input, .total, .score-print {
+            font-family: 'Tajawal', sans-serif !important;
             direction: ltr !important;
             unicode-bidi: bidi-override;
         }
 
-        .student-name {
-            text-align: right !important;
-            direction: rtl !important;
+        /* عناصر تظهر في الطباعة فقط */
+        .print-only { display: none; }
+
+        /* =====================================================
+           2) شريط الأدوات العلوي (لا يُطبع)
+           ===================================================== */
+        .toolbar {
+            position: sticky; top: 0; z-index: 20;
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+            padding: 12px clamp(12px, 3vw, 32px);
+            background: rgba(255,255,255,.82);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--line);
+        }
+        .toolbar .group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            border: 0; cursor: pointer; text-decoration: none;
+            padding: 9px 18px; border-radius: 999px;
+            font-weight: 700; font-size: 14px;
+            transition: transform .15s, box-shadow .15s, background .15s;
+        }
+        .btn:active { transform: scale(.96); }
+        .btn-ghost   { background: var(--rose-soft); color: var(--plum-dark); }
+        .btn-ghost:hover { background: #EEDAE5; }
+        .btn-primary { background: var(--plum); color: #fff; box-shadow: 0 6px 16px -6px rgba(122,69,105,.6); }
+        .btn-primary:hover { background: var(--plum-dark); }
+        .btn-danger  { background: #FBE9ED; color: var(--danger); font-size: 13px; }
+        .btn-danger:hover { background: #F6D5DD; }
+        .btn-gold    { background: linear-gradient(135deg, #C29D63, var(--gold)); color: #fff; box-shadow: 0 6px 16px -6px rgba(176,138,82,.7); }
+
+        /* =====================================================
+           3) ورقة التقرير
+           ===================================================== */
+        .sheet {
+            position: relative;
+            max-width: 1120px;
+            margin: 24px auto 40px;
+            background: #fff;
+            border-radius: 28px;
+            padding: clamp(16px, 3.2vw, 40px);
+            box-shadow: 0 30px 60px -30px rgba(91,49,80,.35), 0 0 0 1px var(--line);
+        }
+        /* إطار داخلي رفيع يعطي إحساس الشهادة */
+        .sheet::before {
+            content: "";
+            position: absolute; inset: 10px;
+            border: 1px solid var(--rose-soft);
+            border-radius: 20px;
+            pointer-events: none;
         }
 
-        /* تنسيق الأزرار الصغيرة للجوال */
-        .btn-step {
-            width: 32px;
-            height: 32px;
-            display: flex;
+        /* ---------- الترويسة ---------- */
+        .report-head {
+            position: relative;
+            display: grid;
+            grid-template-columns: 130px minmax(0, 1fr) 360px;
             align-items: center;
-            justify-content: center;
-            background-color: #E5E7EB;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 1.2rem;
-            transition: all 0.2s;
-            user-select: none;
+            gap: 24px;
         }
-        .btn-step:active { background-color: #D1D5DB; transform: scale(0.9); }
+        .logo { width: 130px; height: auto; display: block; }
 
-        /* إخفاء الأسهم الافتراضية لتوحيد الشكل */
+        .titles { text-align: center; }
+        .bismillah { font-family: 'Amiri', serif; color: var(--plum); font-size: 17px; margin-bottom: 4px; }
+        .titles h1 {
+            font-family: 'Amiri', serif; font-weight: 700;
+            font-size: clamp(26px, 4vw, 38px);
+            color: var(--plum-dark);
+            margin: 0; line-height: 1.4;
+        }
+        .titles .subtitle { color: var(--muted); font-size: 15px; font-weight: 500; letter-spacing: .5px; }
+
+        /* صندوق بيانات التقرير */
+        .meta-box {
+            border: 1px solid var(--line);
+            background: var(--rose-mist);
+            border-radius: 16px;
+            padding: 12px 14px;
+            display: grid; gap: 8px;
+            grid-template-columns: minmax(0, 1fr);   /* يمنع الحقول من الخروج خارج الصندوق */
+            font-size: 14px;
+        }
+        .meta-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .meta-row .lbl { color: var(--muted); min-width: 82px; flex-shrink: 0; font-weight: 500; }
+        .meta-row .val { font-weight: 700; color: var(--plum-ink); }
+        .meta-field {
+            flex: 1; min-width: 0;
+            border: 1px solid var(--line); background: #fff;
+            border-radius: 10px; padding: 5px 8px;
+            font-weight: 700; color: var(--plum-ink);
+            outline: none;
+        }
+        .meta-field:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(214,166,188,.3); }
+        /* حقول التاريخ الهجري: يوم + شهر + سنة */
+        .date-fields { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+        .date-fields .meta-field { padding: 5px 4px; font-size: 13px; }
+        /* سهم صغير مخصص بدل سهم المتصفح الكبير، حتى يتسع اسم الشهر كاملًا */
+        .date-fields select.meta-field {   /* select.meta-field أعلى أولوية من .date-fields .meta-field */
+            -webkit-appearance: none; appearance: none;
+            background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237A4569' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat left 6px center;
+            padding-left: 18px;
+        }
+        .date-fields .d-day   { flex: 0 0 52px; text-align: center; padding-right: 8px; }
+        .date-fields .d-month { flex: 1 1 auto; min-width: 0; }
+        .date-fields .d-year  { flex: 0 0 54px; text-align: center; }
+        /* تنبيه إذا كان «إلى» قبل «من» */
+        .date-fields.invalid .meta-field { border-color: var(--danger); background-color: #FDF1F4; }
+
+        /* فاصل زخرفي */
+        .ornament { display: flex; align-items: center; gap: 10px; margin: 22px 0; }
+        .ornament::before, .ornament::after { content: ""; flex: 1; height: 1px; }
+        .ornament::before { background: linear-gradient(to left, var(--gold), transparent); }
+        .ornament::after  { background: linear-gradient(to right, var(--gold), transparent); }
+        .ornament span { width: 9px; height: 9px; transform: rotate(45deg); border: 1.5px solid var(--gold); }
+        .ornament span:nth-child(2) { width: 12px; height: 12px; background: var(--rose); border-color: var(--plum); }
+
+        /* ---------- إضافة الطالبات ---------- */
+        .add-box {
+            display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap;
+            background: var(--rose-mist); border: 1px dashed var(--rose);
+            border-radius: 18px; padding: 12px; margin-bottom: 20px;
+        }
+        .add-box textarea {
+            flex: 1 1 280px; resize: vertical; min-height: 52px;
+            border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+            background: #fff; outline: none;
+        }
+        .add-box textarea:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(214,166,188,.3); }
+
+        /* =====================================================
+           4) جدول الدرجات
+           ===================================================== */
+        .table-wrap { overflow-x: auto; border-radius: 16px; }
+        .report-table {
+            width: 100%;
+            min-width: 940px;
+            border-collapse: separate;
+            border-spacing: 0;
+            text-align: center;
+        }
+        .report-table thead th {
+            background: var(--plum);
+            color: #fff;
+            font-weight: 700; font-size: 14px;
+            padding: 12px 8px;
+            white-space: nowrap;
+        }
+        .report-table thead th small { display: block; font-weight: 500; font-size: 11px; opacity: .8; }
+        .report-table thead th:first-child { border-top-right-radius: 16px; }
+        .report-table thead th:last-child  { border-top-left-radius: 16px; }
+        .report-table thead th.col-portion { background: var(--plum-dark); }
+
+        .report-table tbody td {
+            padding: 10px 8px;
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+            vertical-align: middle;
+        }
+        .report-table tbody tr:nth-child(even) td { background: var(--rose-mist); }
+        .report-table tbody tr:hover td { background: #F7ECF2; }
+
+        .col-num  { width: 44px; color: var(--muted); font-weight: 700; }
+        .col-name { text-align: right !important; min-width: 230px; }
+
+        /* عمود الاسم ثابت عند التمرير الأفقي في الجوال */
+        .report-table .col-name { position: sticky; right: 0; z-index: 1; }
+        .report-table thead .col-name { z-index: 2; }
+
+        .student-name {
+            width: 100%;
+            border: 1px solid transparent; border-radius: 10px;
+            padding: 7px 10px; background: transparent;
+            font-weight: 700; color: var(--plum-ink);
+            outline: none; text-align: right; direction: rtl;
+        }
+        .student-name:hover { border-color: var(--line); background: #fff; }
+        .student-name:focus { border-color: var(--rose); background: #fff; box-shadow: 0 0 0 3px rgba(214,166,188,.3); }
+
+        /* خانات الدرجات مع أزرار + و - */
+        .score-box { display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .btn-step {
+            width: 32px; height: 32px;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--rose-soft); color: var(--plum);
+            border: 0; border-radius: 9px; cursor: pointer;
+            font-weight: 800; font-size: 1.15rem;
+            transition: all .15s; user-select: none;
+        }
+        .btn-step:hover  { background: #EEDAE5; }
+        .btn-step:active { transform: scale(.9); }
+        .score-input {
+            width: 62px; text-align: center;
+            border: 1px solid var(--line); border-radius: 10px;
+            padding: 6px 2px; font-weight: 700; font-size: 15px;
+            background: #fff; outline: none;
+        }
+        .score-input:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(214,166,188,.3); }
         input::-webkit-outer-spin-button,
         input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
 
-        @media print { .no-print { display: none !important; } }
+        .total {
+            font-weight: 800; font-size: 16px; color: var(--plum-dark);
+        }
+        .total-pill {
+            display: inline-block; min-width: 64px;
+            padding: 5px 10px; border-radius: 999px;
+            background: var(--rose-soft); border: 1px solid var(--rose);
+        }
+
+        .btn-del { background: none; border: 0; cursor: pointer; font-size: 18px; opacity: .55; transition: opacity .15s; }
+        .btn-del:hover { opacity: 1; }
+
+        .empty-row td { padding: 34px 10px !important; color: var(--muted); background: #fff !important; }
+
+        /* ---------- خانة الجزئية ---------- */
+        .col-portion { min-width: 200px; }
+        .portion-chip {
+            width: 100%;
+            display: flex; flex-direction: column; gap: 4px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1.5px dashed var(--rose);
+            background: #fff;
+            cursor: pointer; text-align: right;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .portion-chip:hover { border-color: var(--plum); box-shadow: 0 4px 14px -8px rgba(122,69,105,.5); }
+        .portion-chip.is-set { border-style: solid; border-color: var(--line); background: var(--rose-mist); }
+        .pt-empty { color: var(--plum); font-size: 13px; font-weight: 700; text-align: center; }
+        .pt-row { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; line-height: 1.45; }
+        .pt-tag {
+            flex: 0 0 auto; min-width: 34px; text-align: center;
+            font-size: 11px; font-weight: 700; color: #fff;
+            background: var(--plum); border-radius: 999px; padding: 1px 8px;
+        }
+        .pt-row.to .pt-tag { background: var(--gold); }
+        .pt-surah { font-family: 'Amiri', serif; font-weight: 700; font-size: 16px; color: var(--plum-ink); }
+        .pt-ayah  { font-family: 'Amiri', serif; font-weight: 700; font-size: 15px; color: var(--gold); }
+
+        /* ---------- التذييل ---------- */
+        .sheet-foot { margin-top: 28px; text-align: center; font-size: 11px; color: var(--muted); }
+
+        /* =====================================================
+           5) نافذة اختيار الجزئية (بيانات المصحف من مجمع الملك فهد)
+           ===================================================== */
+        body.modal-open { overflow: hidden; }
+        .modal {
+            position: fixed; inset: 0; z-index: 50;
+            display: flex; align-items: center; justify-content: center;
+            padding: 14px;
+            background: rgba(74,40,67,.55);
+            backdrop-filter: blur(4px);
+        }
+        .modal[hidden] { display: none; }
+        .modal-card {
+            width: min(580px, 100%);
+            max-height: 94vh;
+            display: flex; flex-direction: column;
+            background: #fff; border-radius: 24px; overflow: hidden;
+            box-shadow: 0 40px 80px -30px rgba(0,0,0,.45);
+            animation: pop .25s cubic-bezier(.2,.9,.3,1.2);
+        }
+        @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        .pk-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, var(--plum), var(--plum-dark));
+            color: #fff;
+        }
+        .pk-head h3 { margin: 0; font-family: 'Amiri', serif; font-size: 21px; }
+        .pk-head .who { font-size: 13px; opacity: .85; }
+        .pk-close { background: rgba(255,255,255,.15); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+
+        .pk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px 0; }
+        .pk-tab {
+            border: 1.5px solid var(--line); border-radius: 14px;
+            padding: 8px 12px; background: #fff; cursor: pointer; text-align: right;
+            transition: all .15s;
+        }
+        .pk-tab .lbl { font-size: 12px; color: var(--muted); font-weight: 700; }
+        .pk-tab .val { font-family: 'Amiri', serif; font-weight: 700; font-size: 17px; color: var(--plum-ink); min-height: 1.6em; }
+        .pk-tab .val .ay { color: var(--gold); }
+        .pk-tab .val.placeholder { color: #C9B7C3; font-family: 'Tajawal', sans-serif; font-size: 14px; font-weight: 500; }
+        .pk-tab.active { border-color: var(--plum); background: var(--rose-mist); box-shadow: 0 0 0 3px rgba(122,69,105,.12); }
+        .pk-tab[data-step="to"].active { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(176,138,82,.15); }
+
+        .pk-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; min-height: 0; flex: 1; }
+        .pk-controls { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+        .pk-controls select, .pk-controls input {
+            width: 100%; border: 1.5px solid var(--line); border-radius: 12px;
+            padding: 9px 10px; background: #fff; outline: none; font-weight: 700; color: var(--plum-ink);
+        }
+        .pk-controls select:focus, .pk-controls input:focus { border-color: var(--rose); box-shadow: 0 0 0 3px rgba(214,166,188,.3); }
+        .pk-controls input { text-align: center; }
+        .pk-info { font-size: 12px; color: var(--muted); min-height: 1em; }
+
+        .ayah-list {
+            position: relative;   /* ضروري ليُحسب offsetTop للآية بالنسبة للقائمة عند التمرير إليها */
+            flex: 1; min-height: 180px; max-height: 44vh;
+            overflow-y: auto; overscroll-behavior: contain;
+            border: 1px solid var(--line); border-radius: 14px;
+        }
+        .ayah-item {
+            width: 100%; display: flex; align-items: center; gap: 12px;
+            padding: 8px 12px; border: 0; border-bottom: 1px solid #F3EAF0;
+            background: #fff; cursor: pointer; text-align: right;
+        }
+        .ayah-item:hover { background: var(--rose-mist); }
+        .ayah-item.selected { background: var(--plum); color: #fff; }
+        .ayah-num {
+            flex: 0 0 36px; height: 36px; display: grid; place-items: center;
+            border: 1.5px solid var(--gold); border-radius: 50%;
+            font-family: 'Amiri', serif; font-weight: 700; font-size: 15px; color: var(--gold);
+        }
+        .ayah-item.selected .ayah-num { border-color: #fff; color: #fff; }
+        /* خط حفص الرسمي من المجمع (يُحمَّل من مجلد quran)، وAmiri احتياطي */
+        .ayah-text { font-family: 'KFGQPC Hafs', 'Amiri', 'Noto Naskh Arabic', serif; font-size: 21px; line-height: 2; }
+        .pk-source { font-size: 11px; color: var(--muted); text-align: center; }
+        .ayah-mark { margin-inline-start: auto; font-size: 11px; font-weight: 700; color: var(--plum); background: var(--rose-soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+        .ayah-item.selected .ayah-mark { background: rgba(255,255,255,.2); color: #fff; }
+        .pk-hint { padding: 40px 16px; text-align: center; color: var(--muted); }
+
+        .pk-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+        .pk-actions .spacer { flex: 1; }
+        .btn[disabled] { opacity: .45; cursor: not-allowed; box-shadow: none; }
+
+        /* =====================================================
+           6) الجوال
+           ===================================================== */
+        @media (max-width: 860px) {
+            .report-head { grid-template-columns: 1fr; text-align: center; gap: 14px; }
+            .logo { width: 110px; margin: 0 auto; }
+            .meta-box { text-align: right; }
+        }
+        @media (max-width: 600px) {
+            .toolbar { padding: 8px 10px; gap: 6px; }
+            .toolbar .group { gap: 6px; }
+            .btn { padding: 7px 11px; font-size: 12.5px; }
+            .hide-sm { display: none; }
+            .sheet { margin: 12px 8px 24px; border-radius: 22px; }
+            .col-name { min-width: 150px; }
+            .meta-row .lbl { min-width: 70px; font-size: 13px; }
+            .student-name { font-size: 14px; padding: 6px; }
+        }
+
+        /* =====================================================
+           7) الطباعة الفخمة — ورقة A4 بإطار مزدوج
+           ===================================================== */
+        @page { size: A4 portrait; margin: 9mm; }
+
+        @media print {
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            html, body { background: #fff !important; }
+            body { font-size: 10.5pt; }
+
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+
+            /* الإطار: خط بنفسجي خارجي + خط ذهبي داخلي
+               min-height = ارتفاع A4 (297mm) ناقص الهوامش، فيملأ الإطار الصفحة كاملة
+               والتواقيع تنزل لأسفل الصفحة عبر margin-top: auto */
+            .sheet {
+                max-width: none; margin: 0;
+                border-radius: 0; box-shadow: none;
+                border: 1.6pt solid var(--plum);
+                padding: 8mm 8mm 6mm;
+                min-height: 277mm;
+                display: flex; flex-direction: column;
+                /* الخط الذهبي الداخلي كظل داخلي، و clone تجعل الإطار يُغلق في كل صفحة إذا امتد التقرير لأكثر من صفحة */
+                box-shadow: inset 0 0 0 1.8mm #fff, inset 0 0 0 2.05mm var(--gold) !important;
+                -webkit-box-decoration-break: clone;
+                box-decoration-break: clone;
+            }
+            .sheet::before { display: none; }
+            /* التذييل ينزل لأسفل الصفحة فيبقى الإطار ممتلئًا */
+            .sheet-foot { margin-top: auto !important; padding-top: 8mm; }
+
+            .report-head { grid-template-columns: 28mm minmax(0, 1fr) 63mm; gap: 5mm; text-align: initial; }
+            #metaDate { white-space: nowrap; }
+            .logo { width: 28mm; margin: 0; }
+            .titles { text-align: center; }
+            .bismillah { font-size: 12pt; }
+            .titles h1 { font-size: 21pt; white-space: nowrap; }
+            .titles .subtitle { font-size: 10.5pt; }
+
+            .meta-box { padding: 2.5mm 3mm; gap: 1.2mm; font-size: 9.5pt; border-radius: 3mm; }
+            .meta-row { gap: 1.5mm; }
+            .meta-row .lbl { min-width: 17mm; }
+            .meta-field {
+                border: 0; background: transparent; padding: 0;
+                -webkit-appearance: none; appearance: none;
+            }
+            .meta-field::placeholder { color: transparent; }
+            .meta-field:placeholder-shown { border-bottom: 1px dotted var(--muted); border-radius: 0; }
+            .date-text { font-weight: 700; color: var(--plum-ink); white-space: nowrap; }
+
+            .ornament { margin: 4mm 0; }
+
+            .table-wrap { overflow: visible; border-radius: 0; }
+            .report-table { min-width: 0; table-layout: fixed; font-size: 10pt; }
+            .report-table thead { display: table-header-group; }   /* تكرار رأس الجدول في كل صفحة */
+            .report-table tr { break-inside: avoid; page-break-inside: avoid; }
+            .report-table thead th { padding: 2.2mm 1mm; font-size: 9.5pt; }
+            .report-table thead th:first-child { border-top-right-radius: 2.5mm; }
+            .report-table thead th:nth-last-child(2) { border-top-left-radius: 2.5mm; }
+            .report-table tbody td { padding: 1.7mm 1.2mm; border-bottom: .5pt solid var(--line); }
+            .report-table tbody tr:hover td { background: inherit; }
+            .report-table tbody tr:nth-child(even) td { background: var(--rose-mist); }
+            .report-table tbody tr:last-child td { border-bottom: 1.2pt solid var(--plum); }
+
+            .report-table .col-num     { width: 8mm; }
+            .report-table .col-name    { width: 52mm; position: static; min-width: 0; }
+            .report-table .col-portion { width: 50mm; min-width: 0; }
+
+            .student-name { display: none; }
+            .print-name { font-weight: 700; color: var(--plum-ink); font-size: 10.5pt; padding: 0 1.5mm; }
+
+            .score-input { display: none; }
+            .score-print { font-weight: 700; font-size: 10.5pt; color: var(--text); }
+            .total { font-size: 11pt; }
+            .total-pill { min-width: 0; padding: .6mm 2.5mm; }
+
+            .portion-chip { border: 0 !important; background: transparent !important; padding: 0; gap: .3mm; box-shadow: none !important; }
+            .pt-row { line-height: 1.25; }
+            .portion-chip .pt-empty { color: var(--muted); font-weight: 400; }
+            .portion-chip .pt-empty::before { content: "—"; }
+            .portion-chip .pt-empty span { display: none; }
+            .pt-tag { font-size: 7.5pt; padding: 0 2mm; min-width: 8mm; }
+            .pt-surah { font-size: 11pt; }
+            .pt-ayah  { font-size: 10.5pt; }
+
+            .sheet-foot { font-size: 8pt; }
+        }
     </style>
 </head>
 
-<body class="bg-[#F5F7F4] p-2 md:p-10">
+<body>
 
-<div class="max-w-6xl mx-auto bg-white p-4 md:p-8 rounded-3xl shadow-xl">
+<!-- ============ شريط الأدوات (لا يظهر في الطباعة) ============ -->
+<div class="toolbar no-print">
+    <div class="group">
+        <a href="index.html" class="btn btn-ghost">⬅ العودة</a>
+        <button onclick="saveData()" class="btn btn-primary">💾 حفظ</button>
+        <button onclick="clearAllData()" class="btn btn-danger">🗑️ حذف الكل</button>
+    </div>
+    <button onclick="printReport()" class="btn btn-gold">🖨️ طباعة<span class="hide-sm"> التقرير</span></button>
+</div>
 
-    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-        <div class="flex flex-wrap gap-2 no-print">
-            <a href="index.html" class="bg-gray-100 px-4 py-2 rounded-full hover:bg-gray-200 transition">⬅ العودة</a>
-            <button onclick="saveData()" class="bg-blue-600 text-white px-4 py-2 rounded-full hover:bg-blue-700 transition">💾 حفظ</button>
-            <button onclick="clearAllData()" class="bg-red-500 text-white px-4 py-2 rounded-full hover:bg-red-600 transition text-sm">🗑️ حذف الكل</button>
+<!-- ============ ورقة التقرير ============ -->
+<main class="sheet">
+
+    <header class="report-head">
+        <img src="logo.png" alt="شعار حلقات النور النموذجية" class="logo" onerror="this.style.visibility='hidden'">
+
+        <div class="titles">
+            <div class="bismillah">بسم الله الرحمن الرحيم</div>
+            <h1>تقرير الدرجات الشهري</h1>
+            <div class="subtitle">حلقات النور النموذجية</div>
         </div>
-        <h1 class="text-2xl md:text-3xl font-bold text-[#2D3C59]">📊 تقرير درجات الطالبات</h1>
-        <button onclick="window.print()" class="bg-[#2D3C59] text-white px-6 py-2 rounded-full no-print hover:bg-slate-700 transition">🖨️ طباعة</button>
+
+        <div class="meta-box">
+            <!-- الفترة: حقول للتعديل على الشاشة + نص مرتب يظهر في الطباعة فقط -->
+            <div class="meta-row">
+                <span class="lbl">من الفترة:</span>
+                <div class="date-fields no-print" id="periodFrom">
+                    <select class="meta-field d-day" aria-label="اليوم"></select>
+                    <select class="meta-field d-month" aria-label="الشهر"></select>
+                    <input type="number" class="meta-field d-year" min="1400" max="1500" aria-label="السنة">
+                    <span class="val">هـ</span>
+                </div>
+                <span class="val print-only date-text" id="periodFromText"></span>
+            </div>
+            <div class="meta-row">
+                <span class="lbl">إلى الفترة:</span>
+                <div class="date-fields no-print" id="periodTo">
+                    <select class="meta-field d-day" aria-label="اليوم"></select>
+                    <select class="meta-field d-month" aria-label="الشهر"></select>
+                    <input type="number" class="meta-field d-year" min="1400" max="1500" aria-label="السنة">
+                    <span class="val">هـ</span>
+                </div>
+                <span class="val print-only date-text" id="periodToText"></span>
+            </div>
+            <div class="meta-row">
+                <span class="lbl">المعلمة:</span>
+                <input id="metaTeacher" type="text" class="meta-field" placeholder="اسم المعلمة" oninput="saveMeta()">
+            </div>
+            <div class="meta-row">
+                <span class="lbl">عدد الطالبات:</span>
+                <span class="val" id="metaCount">٠</span>
+            </div>
+            <div class="meta-row">
+                <span class="lbl">تاريخ الإصدار:</span>
+                <span class="val" id="metaDate"></span>
+            </div>
+        </div>
+    </header>
+
+    <div class="ornament"><span></span><span></span><span></span></div>
+
+    <!-- إضافة الطالبات -->
+    <div class="add-box no-print">
+        <textarea id="namesInput" rows="2" placeholder="أدخلي الأسماء هنا (كل اسم في سطر)..."></textarea>
+        <button onclick="addStudentsFromTextarea()" class="btn btn-primary">➕ إضافة الطالبات</button>
     </div>
 
-    <div class="mb-4 no-print text-right">
-        <textarea id="namesInput" rows="2" placeholder="أدخلي الأسماء هنا (كل اسم في سطر)..." class="w-full border rounded-lg p-3 mb-2 text-right outline-none focus:ring-2 focus:ring-[#94A378]"></textarea>
-        <button onclick="addStudentsFromTextarea()" class="bg-[#94A378] text-white w-full md:w-auto px-8 py-2 rounded-full shadow hover:bg-[#7a8a5f] transition">➕ إضافة الطالبات</button>
-    </div>
-
-    <div class="overflow-x-auto">
-        <table class="w-full text-center border-collapse min-w-[600px]">
+    <!-- الجدول -->
+    <div class="table-wrap">
+        <table class="report-table">
             <thead>
-                <tr class="bg-[#94A378] text-white">
-                    <th class="p-3 text-right">اسم الطالبة</th>
-                    <th class="p-3">الحضور (10)</th>
-                    <th class="p-3">المراجعة (15)</th>
-                    <th class="p-3">الاختبار (25)</th>
-                    <th class="p-3">المجموع (50)</th>
-                    <th class="p-3 no-print">إجراء</th>
+                <tr>
+                    <th class="col-num">م</th>
+                    <th class="col-name">اسم الطالبة</th>
+                    <th class="col-portion">الجزئية<small>من ← إلى</small></th>
+                    <th>الحضور<small>(١٠)</small></th>
+                    <th>المراجعة<small>(١٥)</small></th>
+                    <th>الاختبار<small>(٢٥)</small></th>
+                    <th>المجموع<small>(٥٠)</small></th>
+                    <th class="no-print">إجراء</th>
                 </tr>
             </thead>
-            <tbody id="reportTable" class="divide-y divide-gray-100"></tbody>
+            <tbody id="reportTable"></tbody>
         </table>
+    </div>
+
+    <div class="sheet-foot">منصة حلقة النور النموذجية &copy; ٢٠٢٦</div>
+</main>
+
+<!-- ============ نافذة اختيار الجزئية ============ -->
+<div id="portionModal" class="modal no-print" hidden onclick="if (event.target === this) closePortionPicker()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pkTitle">
+        <div class="pk-head">
+            <div>
+                <h3 id="pkTitle">تحديد الجزئية</h3>
+                <div class="who" id="pkStudent"></div>
+            </div>
+            <button class="pk-close" onclick="closePortionPicker()" aria-label="إغلاق">✕</button>
+        </div>
+
+        <!-- تبويبا: من / إلى -->
+        <div class="pk-tabs">
+            <button type="button" class="pk-tab" data-step="from" onclick="setPickerStep('from')">
+                <div class="lbl">من (بداية الفترة)</div>
+                <div class="val" id="pkFromVal"></div>
+            </button>
+            <button type="button" class="pk-tab" data-step="to" onclick="setPickerStep('to')">
+                <div class="lbl">إلى (أين وصلت)</div>
+                <div class="val" id="pkToVal"></div>
+            </button>
+        </div>
+
+        <div class="pk-body">
+            <div class="pk-controls">
+                <select id="pkSurah" onchange="onPickerSurahChange()"></select>
+                <input id="pkJump" type="number" min="1" placeholder="رقم الآية" oninput="onPickerJump()">
+            </div>
+            <div class="pk-info" id="pkInfo"></div>
+            <div class="ayah-list" id="pkAyahList" onclick="onAyahListClick(event)"></div>
+            <div class="pk-source">النص القرآني وخطه: مجمع الملك فهد لطباعة المصحف الشريف — مصحف المدينة النبوية، رواية حفص</div>
+        </div>
+
+        <div class="pk-actions">
+            <button class="btn btn-primary" id="pkApply" onclick="applyPortion()">✔ اعتماد</button>
+            <button class="btn btn-ghost" onclick="closePortionPicker()">إلغاء</button>
+            <span class="spacer"></span>
+            <button class="btn btn-danger" onclick="clearPortion()">مسح الجزئية</button>
+        </div>
     </div>
 </div>
 
 <script>
+/* =========================================================
+   أدوات مساعدة
+   ========================================================= */
+const HIJRI_MONTHS = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+const META_KEY = 'reportMeta';   // مفتاح جديد لبيانات الترويسة — لا يمس studentsData
+
+// تحويل الأرقام إلى الأرقام العربية المشرقية: 12 ← ١٢
+function arNum(n) {
+    return String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+}
+
+// رقم بكسور: 49.50 ← ٤٩٫٥٠ (الفاصلة العشرية العربية ٫ بدل النقطة) — للعرض فقط
+function arDecimal(n) {
+    return arNum(n).replace('.', '٫');
+}
+
+// تأمين النص قبل وضعه داخل HTML (أي نص قادم من ملف خارجي يُعامل كنص فقط)
+function esc(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+/* =========================================================
+   المصدر الرسمي للنص القرآني
+   بيانات «مصحف المدينة — رواية حفص» من منصة المطورين في
+   مجمع الملك فهد لطباعة المصحف الشريف:
+   https://qurancomplex.gov.sa/techquran/dev
+   الملفان يوضعان في مجلد quran بجانب هذه الصفحة كما نزلا من المجمع (بدون أي تعديل على محتواهما).
+   إما أن تعيدي تسميتهما بالاسمين أدناه، أو تكتبي اسميهما الأصليين هنا.
+   ========================================================= */
+const QURAN_SOURCE = {
+    data: 'quran/hafsData.json',       // ملف JSON من مجلد البيانات في حزمة المجمع
+    font: 'quran/UthmanicHafs.ttf'     // خط حفص العثماني من نفس الحزمة
+};
+
+// عدد آيات كل سورة في رواية حفص (المجموع 6236) — نستخدمه للتأكد أن الملف كامل وسليم
+const HAFS_AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+
+let QURAN_SURAHS = null;      // [[اسم السورة, [نص الآية 1, نص الآية 2, ...]], ...] — يُبنى بعد التحميل
+let quranState = 'loading';   // loading | ready | error
+let quranError = '';
+
+// تحميل الخط الرسمي عبر FontFace API (المسار من QURAN_SOURCE حتى يبقى الإعداد في مكان واحد)
+function loadQuranFont() {
+    try {
+        const face = new FontFace('KFGQPC Hafs', `url("${QURAN_SOURCE.font}")`);
+        face.load().then(f => document.fonts.add(f)).catch(() => console.warn('تعذّر تحميل خط حفص — سيُستخدم خط بديل'));
+    } catch (e) {}
+}
+
+async function loadQuran() {
+    try {
+        const res = await fetch(QURAN_SOURCE.data);
+        if (!res.ok) throw new Error(`الملف غير موجود (${res.status}): ${QURAN_SOURCE.data}`);
+        QURAN_SURAHS = buildSurahs(await res.json());
+        quranState = 'ready';
+    } catch (e) {
+        quranState = 'error';
+        quranError = location.protocol === 'file:'
+            ? 'الصفحة مفتوحة كملف مباشر (file://) والمتصفح يمنع قراءة ملف المصحف بهذه الطريقة. افتحيها عبر Live Server أو من الاستضافة.'
+            : e.message;
+        console.error('تحميل المصحف:', e);
+    }
+    // إعادة رسم خانات الجزئية بأسماء السور بعد اكتمال التحميل
+    document.querySelectorAll('#reportTable tr:not(.empty-row)').forEach(r => setRowPortion(r, getRowPortion(r)));
+}
+
+// تحويل صفوف المجمع (صف لكل آية) إلى مصفوفة سور، مع التحقق من سلامتها
+function buildSurahs(rows) {
+    if (!Array.isArray(rows)) throw new Error('صيغة ملف المصحف غير متوقعة');
+    const surahs = HAFS_AYAH_COUNTS.map(() => [null, []]);
+    rows.forEach(r => {
+        // أسماء الحقول تختلف قليلًا بين إصدارات المجمع (sora / sura_no)
+        const s = parseInt(r.sora ?? r.sura_no ?? r.sora_no);
+        const a = parseInt(r.aya_no);
+        if (!(s >= 1 && s <= 114) || !(a >= 1)) return;
+        surahs[s - 1][0] = r.sora_name_ar ?? r.sura_name_ar;
+        surahs[s - 1][1][a - 1] = r.aya_text;
+    });
+    surahs.forEach(([name, ayat], i) => {
+        // نمر على كل رقم آية بحلقة for عادية — لأن every() تتخطى «الفراغات» في المصفوفة،
+        // فلو حُذفت آية من وسط السورة لن تكتشفها every()
+        let complete = !!name && ayat.length === HAFS_AYAH_COUNTS[i];
+        for (let k = 0; complete && k < HAFS_AYAH_COUNTS[i]; k++) {
+            if (typeof ayat[k] !== 'string' || !ayat[k].trim()) complete = false;
+        }
+        if (!complete) throw new Error(`ملف المصحف ناقص أو غير مطابق عند سورة رقم ${arNum(i + 1)}`);
+    });
+    return surahs;
+}
+
+// بداية الآية للعرض في القائمة: نحذف رقم الآية من آخر النص ونأخذ أول 4 كلمات (الملف نفسه يبقى كما هو)
+function ayahStart(text, words = 4) {
+    const clean = text.replace(/[ \s]*[٠-٩]+\s*$/, '');
+    const parts = clean.split(' ');
+    return parts.slice(0, words).join(' ') + (parts.length > words ? ' …' : '');
+}
+
+// هل المصحف محمّل؟
+function quranReady() {
+    return quranState === 'ready' && Array.isArray(QURAN_SURAHS) && QURAN_SURAHS.length === 114;
+}
+// إذا لم تُحمَّل المكتبة لأي سبب نعرض الرقم فقط — حتى لا تضيع الجزئيات المحفوظة عند الحفظ
+// اسم السورة كعنوان: نحذف التشكيل (U+064B–U+0652 و U+0670) ليظهر نظيفًا في الجدول والطباعة — نص الآيات لا يُمس
+function surahName(s) {
+    return quranReady() ? QURAN_SURAHS[s - 1][0].replace(/[ً-ْٰ]/g, '') : 'سورة ' + arNum(s);
+}
+function ayahCount(s)   { return QURAN_SURAHS[s - 1][1].length; }
+
+// يتحقق أن رقم السورة والآية صحيحان، ويعيد رقمًا أو null
+function validSurah(s) {
+    s = parseInt(s);
+    return s >= 1 && s <= 114 ? s : null;
+}
+function validAyah(s, a) {
+    a = parseInt(a);
+    if (!s || !(a >= 1)) return null;
+    return (!quranReady() || a <= ayahCount(s)) ? a : null;
+}
+
+// التاريخ الهجري (أم القرى) من المتصفح
+function hijriToday() {
+    try {
+        const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date());
+        const get = t => parseInt(parts.find(p => p.type === t).value);
+        return { y: get('year'), m: get('month'), d: get('day') };
+    } catch (e) { return null; }
+}
+function hijriDateText() {
+    try {
+        return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+    } catch (e) { return new Date().toLocaleDateString('ar'); }
+}
+
+/* =========================================================
+   التحميل الأول — نفس مفتاح التخزين القديم studentsData
+   ========================================================= */
 window.onload = function() {
+    loadQuranFont();
+    loadQuran();          // يعمل في الخلفية؛ الجدول يظهر فورًا ثم تتحدث أسماء السور
+    initMeta();
     const saved = localStorage.getItem('studentsData');
     if (saved) {
         const data = JSON.parse(saved);
-        data.forEach(s => addStudentRow(s.name, s.hodoor, s.morajaa, s.test));
+        data.forEach(s => addStudentRow(s.name, s.hodoor, s.morajaa, s.test, {
+            fromSurah: s.fromSurah, fromAyah: s.fromAyah,
+            toSurah:   s.toSurah,   toAyah:   s.toAyah
+        }));
     }
+    refreshTableState();
+
+    // إغلاق النافذة بزر Esc
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePortionPicker(); });
 };
 
-// دالة إنشاء الحقل مع أزرار الزيادة والنقصان
+/* =========================================================
+   بيانات الترويسة (الفترة من/إلى، المعلمة)
+   ========================================================= */
+const PERIOD_IDS = ['periodFrom', 'periodTo'];
+
+function initMeta() {
+    // تعبئة قوائم الأيام (١-٣٠) والأشهر الهجرية في حقلي الفترة
+    PERIOD_IDS.forEach(id => {
+        const box = document.getElementById(id);
+        box.querySelector('.d-day').innerHTML =
+            Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${arNum(i + 1)}</option>`).join('');
+        box.querySelector('.d-month').innerHTML =
+            HIJRI_MONTHS.map((m, i) => `<option value="${i + 1}">${m}</option>`).join('');
+        // أي تغيير في اليوم/الشهر/السنة يحدّث النص المطبوع ويحفظ
+        box.addEventListener('change', onPeriodChange);
+        box.addEventListener('input', onPeriodChange);
+    });
+
+    const today = hijriToday() || { y: 1448, m: 1, d: 1 };
+    let meta = {};
+    try { meta = JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) {}
+
+    // القيم الافتراضية: من أول الشهر الهجري الحالي إلى اليوم
+    // (وإن كان محفوظًا شهر من النسخة السابقة نبدأ الفترة من أوله)
+    const from = meta.from || { d: 1, m: parseInt(meta.month) || today.m, y: parseInt(meta.year) || today.y };
+    const to   = meta.to   || { d: today.d, m: today.m, y: today.y };
+    setPeriodFields('periodFrom', from);
+    setPeriodFields('periodTo', to);
+
+    document.getElementById('metaTeacher').value = meta.teacher || '';
+    document.getElementById('metaDate').textContent = hijriDateText();
+    updatePeriodTexts();
+}
+
+function setPeriodFields(id, p) {
+    const box = document.getElementById(id);
+    box.querySelector('.d-day').value   = p.d;
+    box.querySelector('.d-month').value = p.m;
+    box.querySelector('.d-year').value  = p.y || '';
+}
+
+function getPeriodFields(id) {
+    const box = document.getElementById(id);
+    return {
+        d: parseInt(box.querySelector('.d-day').value),
+        m: parseInt(box.querySelector('.d-month').value),
+        y: parseInt(box.querySelector('.d-year').value) || null
+    };
+}
+
+// ١ جمادى الأولى ١٤٤٨ هـ
+function periodLabel(p) {
+    return p.y ? `${arNum(p.d)} ${HIJRI_MONTHS[p.m - 1]} ${arNum(p.y)} هـ` : '';
+}
+
+function updatePeriodTexts() {
+    const from = getPeriodFields('periodFrom');
+    const to   = getPeriodFields('periodTo');
+    document.getElementById('periodFromText').textContent = periodLabel(from);
+    document.getElementById('periodToText').textContent   = periodLabel(to);
+
+    // مقارنة التاريخين كرقم واحد: سنة ثم شهر ثم يوم
+    const key = p => p.y * 10000 + p.m * 100 + p.d;
+    const wrong = from.y && to.y && key(to) < key(from);
+    document.getElementById('periodTo').classList.toggle('invalid', !!wrong);
+}
+
+function onPeriodChange() {
+    updatePeriodTexts();
+    saveMeta();
+}
+
+function saveMeta() {
+    localStorage.setItem(META_KEY, JSON.stringify({
+        from:    getPeriodFields('periodFrom'),
+        to:      getPeriodFields('periodTo'),
+        teacher: document.getElementById('metaTeacher').value
+    }));
+}
+
+/* =========================================================
+   الدرجات — نفس المنطق السابق بالضبط
+   (الحضور 10، المراجعة 15، الاختبار 25، خطوة 0.25، المجموع = جمع الخانات الثلاث)
+   ========================================================= */
 function createScoreInput(max, value) {
     return `
-    <div class="flex items-center justify-center gap-1">
+    <div class="score-box">
         <button type="button" class="btn-step no-print" onclick="changeValue(this, -0.25, ${max})">-</button>
-        <input type="number" value="${value}" min="0" max="${max}" step="0.25" 
-            class="w-16 text-center border rounded font-semibold py-1 score-input text-sm md:text-base" 
+        <input type="number" value="${value}" min="0" max="${max}" step="0.25"
+            class="score-input"
             oninput="validateInput(this, ${max}); updateTotal(this.closest('tr'))">
+        <span class="print-only score-print"></span>
         <button type="button" class="btn-step no-print" onclick="changeValue(this, 0.25, ${max})">+</button>
     </div>`;
 }
 
-// دالة لتغيير القيمة عند الضغط على الأزرار
 function changeValue(btn, step, max) {
     const input = btn.parentElement.querySelector('input');
     let currentVal = parseFloat(input.value) || 0;
     let newVal = currentVal + step;
-    
+
     if (newVal > max) newVal = max;
     if (newVal < 0) newVal = 0;
-    
+
     input.value = newVal.toFixed(2);
     updateTotal(btn.closest('tr'));
-}
-
-function addStudentRow(name = "", h=10, m=15, t=25) {
-    const row = document.createElement("tr");
-    row.className = "hover:bg-gray-50 transition";
-    row.innerHTML = `
-        <td class="p-2">
-            <input type="text" value="${name}" class="student-name border rounded px-2 py-1 w-full outline-none text-sm md:text-base">
-        </td>
-        <td class="p-2">${createScoreInput(10, h)}</td>
-        <td class="p-2">${createScoreInput(15, m)}</td>
-        <td class="p-2">${createScoreInput(25, t)}</td>
-        <td class="p-2 font-bold text-[#2D3C59] total text-sm md:text-base">0.00</td>
-        <td class="p-2 text-center no-print">
-            <button onclick="this.closest('tr').remove();" class="text-red-400 hover:text-red-600 text-lg">🗑️</button>
-        </td>
-    `;
-    document.getElementById("reportTable").appendChild(row);
-    updateTotal(row);
 }
 
 function validateInput(input, max) {
@@ -146,28 +898,131 @@ function updateTotal(row) {
     const inputs = row.querySelectorAll(".score-input");
     let total = 0;
     inputs.forEach(i => total += parseFloat(i.value || 0));
-    row.querySelector(".total").innerText = total.toFixed(2);
+    // الحساب كما هو؛ التغيير في طريقة العرض فقط (أرقام عربية)
+    row.querySelector(".total").innerText = arDecimal(total.toFixed(2));
+    syncScorePrint(row);
+}
+
+// نسخة نصية من كل درجة بأرقام عربية تظهر في الطباعة مكان خانة الإدخال
+// (خانة number تعرض الأرقام حسب لغة المتصفح، فلا نضمن شكلها في الطباعة)
+function syncScorePrint(row) {
+    row.querySelectorAll('.score-box').forEach(box => {
+        const input = box.querySelector('.score-input');
+        box.querySelector('.score-print').textContent = arDecimal(input.value || 0);
+    });
+}
+
+/* =========================================================
+   صفوف الطالبات
+   ========================================================= */
+function addStudentRow(name = "", h = 10, m = 15, t = 25, portion = {}) {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+        <td class="col-num"></td>
+        <td class="col-name">
+            <input type="text" class="student-name" placeholder="اسم الطالبة" oninput="syncPrintName(this)">
+            <div class="print-only print-name"></div>
+        </td>
+        <td class="col-portion">
+            <button type="button" class="portion-chip" onclick="openPortionPicker(this)"></button>
+        </td>
+        <td>${createScoreInput(10, h)}</td>
+        <td>${createScoreInput(15, m)}</td>
+        <td>${createScoreInput(25, t)}</td>
+        <td><span class="total-pill"><span class="total">0.00</span></span></td>
+        <td class="no-print">
+            <button onclick="removeStudentRow(this)" class="btn-del" title="حذف الطالبة">🗑️</button>
+        </td>
+    `;
+    // نضع الاسم عبر value (وليس داخل HTML) حتى لا تكسر علامات مثل " الصفحة
+    const nameInput = row.querySelector('.student-name');
+    nameInput.value = name || "";
+    syncPrintName(nameInput);
+
+    document.getElementById("reportTable").appendChild(row);
+    setRowPortion(row, portion);
+    updateTotal(row);
+    return row;
+}
+
+function removeStudentRow(btn) {
+    btn.closest('tr').remove();
+    refreshTableState();
+}
+
+// نسخة نصية من الاسم تظهر في الطباعة (الحقل input لا يلتف إذا طال الاسم)
+function syncPrintName(input) {
+    input.parentElement.querySelector('.print-name').textContent = input.value;
+}
+
+// ترقيم الصفوف + عدد الطالبات + رسالة الجدول الفارغ
+function refreshTableState() {
+    const tbody = document.getElementById("reportTable");
+    tbody.querySelectorAll('.empty-row').forEach(r => r.remove());
+    const rows = tbody.querySelectorAll('tr');
+    rows.forEach((r, i) => r.querySelector('.col-num').textContent = arNum(i + 1));
+    document.getElementById('metaCount').textContent = arNum(rows.length);
+
+    if (rows.length === 0) {
+        tbody.innerHTML = `<tr class="empty-row no-print"><td colspan="8">لا توجد طالبات بعد — أضيفي الأسماء من الخانة بالأعلى 🌸</td></tr>`;
+    }
 }
 
 function addStudentsFromTextarea() {
     const textarea = document.getElementById("namesInput");
     const names = textarea.value.split("\n").map(n => n.trim()).filter(n => n !== "");
+    document.querySelectorAll('#reportTable .empty-row').forEach(r => r.remove());
     names.forEach(name => addStudentRow(name));
     textarea.value = "";
+    refreshTableState();
 }
 
+/* =========================================================
+   الجزئية: التخزين على الصف عبر data-attributes
+   ========================================================= */
+function setRowPortion(row, p = {}) {
+    const fs = validSurah(p.fromSurah), fa = validAyah(fs, p.fromAyah);
+    const ts = validSurah(p.toSurah),   ta = validAyah(ts, p.toAyah);
+    const complete = fs && fa && ts && ta;
+
+    row.dataset.fromSurah = complete ? fs : '';
+    row.dataset.fromAyah  = complete ? fa : '';
+    row.dataset.toSurah   = complete ? ts : '';
+    row.dataset.toAyah    = complete ? ta : '';
+
+    const chip = row.querySelector('.portion-chip');
+    chip.classList.toggle('is-set', !!complete);
+    chip.innerHTML = complete
+        ? `<span class="pt-row from"><span class="pt-tag">من</span><span class="pt-surah">${esc(surahName(fs))}</span><span class="pt-ayah">﴿${arNum(fa)}﴾</span></span>
+           <span class="pt-row to"><span class="pt-tag">إلى</span><span class="pt-surah">${esc(surahName(ts))}</span><span class="pt-ayah">﴿${arNum(ta)}﴾</span></span>`
+        : `<span class="pt-empty"><span>＋ تحديد الجزئية</span></span>`;
+}
+
+function getRowPortion(row) {
+    const n = v => (v ? parseInt(v) : null);
+    return {
+        fromSurah: n(row.dataset.fromSurah), fromAyah: n(row.dataset.fromAyah),
+        toSurah:   n(row.dataset.toSurah),   toAyah:   n(row.dataset.toAyah)
+    };
+}
+
+/* =========================================================
+   الحفظ والحذف — نفس المفتاح studentsData مع إضافة حقول الجزئية
+   ========================================================= */
 function saveData() {
-    const rows = document.querySelectorAll("#reportTable tr");
+    const rows = document.querySelectorAll("#reportTable tr:not(.empty-row)");
     const data = [];
     rows.forEach(row => {
         data.push({
             name: row.querySelector(".student-name").value,
             hodoor: row.querySelectorAll(".score-input")[0].value,
             morajaa: row.querySelectorAll(".score-input")[1].value,
-            test: row.querySelectorAll(".score-input")[2].value
+            test: row.querySelectorAll(".score-input")[2].value,
+            ...getRowPortion(row)
         });
     });
     localStorage.setItem('studentsData', JSON.stringify(data));
+    saveMeta();
     alert("تم حفظ البيانات بنجاح ✅");
 }
 
@@ -175,7 +1030,166 @@ function clearAllData() {
     if (confirm("هل تريدين حذف كافة البيانات؟")) {
         document.getElementById("reportTable").innerHTML = "";
         localStorage.removeItem('studentsData');
+        refreshTableState();
     }
+}
+
+function printReport() {
+    document.getElementById('metaDate').textContent = hijriDateText();
+    window.print();
+}
+
+/* =========================================================
+   نافذة اختيار الجزئية
+   picker يحفظ الاختيار المؤقت حتى تضغط المعلمة «اعتماد»
+   ========================================================= */
+const picker = { row: null, step: 'from', from: { s: null, a: null }, to: { s: null, a: null } };
+
+function openPortionPicker(btn) {
+    if (quranState === 'loading') {
+        alert("⏳ جاري تحميل المصحف... حاولي بعد لحظة.");
+        return;
+    }
+    if (!quranReady()) {
+        alert("⚠️ تعذّر تحميل ملف المصحف الرسمي.\n\n" + quranError +
+              "\n\nتأكدي أن مجلد quran بجانب الصفحة وفيه الملف: " + QURAN_SOURCE.data);
+        return;
+    }
+    const row = btn.closest('tr');
+    const p = getRowPortion(row);
+    picker.row  = row;
+    picker.from = { s: p.fromSurah, a: p.fromAyah };
+    picker.to   = { s: p.toSurah,   a: p.toAyah };
+
+    const name = row.querySelector('.student-name').value.trim();
+    document.getElementById('pkStudent').textContent = name ? 'الطالبة: ' + name : '';
+
+    // قائمة السور تُبنى مرة واحدة فقط
+    const sel = document.getElementById('pkSurah');
+    if (!sel.options.length) {
+        sel.innerHTML = '<option value="">— اختاري السورة —</option>' +
+            QURAN_SURAHS.map((s, i) => `<option value="${i + 1}">${arNum(i + 1)} - ${esc(surahName(i + 1))}</option>`).join('');
+    }
+
+    document.getElementById('portionModal').hidden = false;
+    document.body.classList.add('modal-open');
+    setPickerStep('from');
+}
+
+function closePortionPicker() {
+    document.getElementById('portionModal').hidden = true;
+    document.body.classList.remove('modal-open');
+    picker.row = null;
+}
+
+function setPickerStep(step) {
+    picker.step = step;
+    document.querySelectorAll('.pk-tab').forEach(t => t.classList.toggle('active', t.dataset.step === step));
+    document.getElementById('pkSurah').value = picker[step].s || '';
+    renderAyahList();
+    updatePickerSummary();
+}
+
+function onPickerSurahChange() {
+    const s = validSurah(document.getElementById('pkSurah').value);
+    picker[picker.step] = { s, a: null };
+    renderAyahList();
+    updatePickerSummary();
+}
+
+// قائمة الآيات: رقم الآية + بدايتها بالرسم العثماني
+function renderAyahList() {
+    const list = document.getElementById('pkAyahList');
+    const jump = document.getElementById('pkJump');
+    const info = document.getElementById('pkInfo');
+    const cur  = picker[picker.step];
+
+    if (!cur.s) {
+        list.innerHTML = '<div class="pk-hint">اختاري السورة أولًا 📖</div>';
+        jump.value = ''; jump.disabled = true; info.textContent = '';
+        return;
+    }
+
+    const ayat = QURAN_SURAHS[cur.s - 1][1];
+    // علامة «البداية» داخل قائمة «إلى» إذا كانت نفس السورة
+    const startAyah = (picker.step === 'to' && picker.from.s === cur.s) ? picker.from.a : null;
+
+    list.innerHTML = ayat.map((text, i) => {
+        const n = i + 1;
+        return `<button type="button" class="ayah-item${cur.a === n ? ' selected' : ''}" data-ayah="${n}">
+                    <span class="ayah-num">${arNum(n)}</span>
+                    <span class="ayah-text">${esc(ayahStart(text))}</span>
+                    ${startAyah === n ? '<span class="ayah-mark">البداية</span>' : ''}
+                </button>`;
+    }).join('');
+
+    jump.disabled = false;
+    jump.max = ayat.length;
+    jump.value = cur.a || '';
+    info.textContent = `سورة ${surahName(cur.s)} — عدد آياتها ${arNum(ayat.length)}`;
+    scrollToSelectedAyah();
+}
+
+function scrollToSelectedAyah() {
+    const list = document.getElementById('pkAyahList');
+    const sel = list.querySelector('.ayah-item.selected');
+    if (sel) list.scrollTop = sel.offsetTop - list.clientHeight / 2 + sel.clientHeight / 2;
+}
+
+function onAyahListClick(e) {
+    const item = e.target.closest('.ayah-item');
+    if (item) selectAyah(parseInt(item.dataset.ayah), true);
+}
+
+// كتابة رقم الآية مباشرة: يحدد الآية بدون الانتقال التلقائي
+function onPickerJump() {
+    const cur = picker[picker.step];
+    const a = validAyah(cur.s, document.getElementById('pkJump').value);
+    if (a) selectAyah(a, false);
+}
+
+function selectAyah(n, advance) {
+    picker[picker.step].a = n;
+    document.querySelectorAll('#pkAyahList .ayah-item').forEach(el =>
+        el.classList.toggle('selected', parseInt(el.dataset.ayah) === n));
+    document.getElementById('pkJump').value = n;
+    scrollToSelectedAyah();
+    updatePickerSummary();
+
+    // بعد اختيار «من» ننتقل تلقائيًا إلى «إلى» ونقترح نفس السورة
+    if (advance && picker.step === 'from') {
+        if (!picker.to.s) picker.to = { s: picker.from.s, a: null };
+        setTimeout(() => setPickerStep('to'), 220);
+    }
+}
+
+function portionLabel(p) {
+    return p.s
+        ? `${esc(surahName(p.s))} ${p.a ? `<span class="ay">﴿${arNum(p.a)}﴾</span>` : ''}`
+        : '';
+}
+
+function updatePickerSummary() {
+    [['from', 'pkFromVal'], ['to', 'pkToVal']].forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        const html = portionLabel(picker[k]);
+        el.innerHTML = html || 'لم تُحدد بعد';
+        el.classList.toggle('placeholder', !html);
+    });
+    const ok = picker.from.s && picker.from.a && picker.to.s && picker.to.a;
+    document.getElementById('pkApply').disabled = !ok;
+}
+
+function applyPortion() {
+    const { from, to, row } = picker;
+    if (!row || !(from.s && from.a && to.s && to.a)) return;
+    setRowPortion(row, { fromSurah: from.s, fromAyah: from.a, toSurah: to.s, toAyah: to.a });
+    closePortionPicker();
+}
+
+function clearPortion() {
+    if (picker.row) setRowPortion(picker.row, {});
+    closePortionPicker();
 }
 </script>
 
