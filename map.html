@@ -6,7 +6,7 @@
     <title>🗺️ مسابقة تحدي مناطق المملكة</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <style>
@@ -60,6 +60,12 @@
             transition: all 0.15s;
         }
         .counter-btn:active { transform: scale(0.85); }
+
+        /* ===== ثيم حلقات النور (الرأس والتذييل فقط) =====
+           زر قفل المعلمة يغيّر الجافاسكربت كلاساته عند القفل/الفتح (applyLockUI)،
+           فبدل تعديل الجافاسكربت نلوّن حالة «مقفل» هنا: المحدد بالمعرّف #id أقوى من كلاسات Tailwind */
+        #authToggleBtn[class~="bg-[#2D3C59]"]       { background-color: #7A4569 !important; }
+        #authToggleBtn[class~="bg-[#2D3C59]"]:hover { background-color: #5B3150 !important; }
     </style>
 </head>
 <body class="text-[#2D3C59] min-h-screen p-3 md:p-8 flex flex-col">
@@ -70,9 +76,10 @@
     </div>
 
     <!-- شريط الإشعارات العلوي -->
-    <div class="max-w-7xl w-full mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur p-4 rounded-3xl shadow-sm border border-gray-100">
+    <div class="max-w-7xl w-full mx-auto mb-6 flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur p-4 rounded-3xl shadow-sm border border-[#EAD9E3]">
         <div class="flex items-center gap-2">
-            <a href="index.html" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-2xl font-bold text-sm transition flex items-center gap-1">
+            <a href="index.html" class="bg-[#F4E7EE] hover:bg-[#EEDAE5] text-[#5B3150] px-4 py-2 rounded-2xl font-bold text-sm transition flex items-center gap-2">
+                <img src="logo.png" alt="" class="h-7 w-auto" onerror="this.remove()">
                 ⬅ الرئيسية
             </a>
             
@@ -92,14 +99,14 @@
                 <span>🔒 وضع الزائر (المشاهدة فقط)</span>
             </div>
 
-            <button id="authToggleBtn" onclick="toggleAdminAuth()" class="bg-[#2D3C59] hover:bg-slate-700 text-white px-5 py-2 rounded-2xl text-xs md:text-sm font-bold transition flex items-center gap-2 shadow-sm">
+            <button id="authToggleBtn" onclick="toggleAdminAuth()" class="bg-[#7A4569] hover:bg-[#5B3150] text-white px-5 py-2 rounded-2xl text-xs md:text-sm font-bold transition flex items-center gap-2 shadow-sm">
                 🔓 فتح القفل الخاص بالمعلمة
             </button>
         </div>
     </div>
 
     <!-- بطاقة الترويسة الناعمة: تحدي مناطق المملكة وشرح المسابقة الاحترافي -->
-    <div class="max-w-7xl w-full mx-auto mb-8 bg-gradient-to-br from-[#2D3C59] to-[#394c70] text-white p-6 md:p-8 rounded-[2.5rem] shadow-lg relative overflow-hidden border border-white/10">
+    <div class="max-w-7xl w-full mx-auto mb-8 bg-gradient-to-br from-[#7A4569] to-[#4A2843] text-white p-6 md:p-8 rounded-[2.5rem] shadow-lg relative overflow-hidden border border-white/10">
         <div class="max-w-4xl mx-auto text-center">
             
             <div class="inline-flex items-center gap-2 mb-3 bg-white/10 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/15">
@@ -110,7 +117,7 @@
                 </span>
             </div>
 
-            <h1 class="text-2xl md:text-4xl font-extrabold mb-4">🗺️ تحدي مناطق المملكة الـ 13</h1>
+            <h1 class="text-3xl md:text-5xl font-bold mb-4 font-['Amiri']">🗺️ تحدي مناطق المملكة الـ 13</h1>
             
             <!-- الشرح المطور والاحترافي للمسابقة -->
             <div class="bg-white/10 backdrop-blur-md rounded-2xl p-5 md:p-6 border border-white/15 mb-6 text-center leading-relaxed text-gray-100">
@@ -133,7 +140,7 @@
                 <div class="bg-white/15 backdrop-blur px-3.5 py-1.5 rounded-xl border border-white/10">🕒 حضور كامل: <span class="text-emerald-300 font-black">+3</span> / <span class="text-rose-300 font-black">-3</span></div>
                 <div class="bg-white/15 backdrop-blur px-3.5 py-1.5 rounded-xl border border-white/10">📖 سرد كامل: <span class="text-emerald-300 font-black">+4</span> / <span class="text-rose-300 font-black">-4</span></div>
                 <div class="bg-white/15 backdrop-blur px-3.5 py-1.5 rounded-xl border border-white/10">🎯 حفظ متقن: <span class="text-emerald-300 font-black">+3</span> / <span class="text-rose-300 font-black">-3</span></div>
-                <div class="bg-[#D1855C] text-white px-3.5 py-1.5 rounded-xl shadow-sm border border-white/20">💎 درجات الخريطة: 1500 نقطة سرية</div>
+                <div class="bg-[#B08A52] text-white px-3.5 py-1.5 rounded-xl shadow-sm border border-white/20">💎 درجات الخريطة: 1500 نقطة سرية</div>
             </div>
 
         </div>
@@ -367,6 +374,11 @@
         </div>
 
     </div>
+
+    <!-- التذييل — بثيم حلقات النور -->
+    <footer class="max-w-7xl w-full mx-auto text-center text-xs text-[#8C7787] pb-4 pt-2">
+        منصة حلقة النور النموذجية &copy; ٢٠٢٦ — بيئة إثرائية لتحفيز طالبات القرآن
+    </footer>
 
     <!-- نافذة 1: فتح واستلام المنطقة مباشرة -->
     <div id="regionActionModal" class="hidden fixed inset-0 bg-[#2D3C59]/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
